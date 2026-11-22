@@ -167,7 +167,7 @@ function createVoxelRenderer(canvas) {
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
   attribute(0,3,24,0,0);attribute(1,3,24,12,0);
-  const instances=new Float32Array(4096*10),buffer=gl.createBuffer();
+  const instances=new Float32Array(12288*10),buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,instances.byteLength,gl.DYNAMIC_DRAW);
   attribute(2,3,40,0,1);attribute(3,3,40,12,1);attribute(4,4,40,24,1);
   let count=0;
@@ -205,6 +205,41 @@ function createVoxelRenderer(canvas) {
       particles[i+6]=impact?-.65:.48;
     }
   }
+  // Sculpt in local coordinates: width, height and distance toward the nose.
+  // A signed permutation rotates each part through the six cardinal headings.
+  const jade=[.12,.46,.32], deep=[.045,.19,.17], gold=[.9,.56,.17],
+        ivory=[.94,.82,.55], eye=[1,.71,.13], ink=[.035,.055,.046], coral=[.96,.24,.33];
+  const skull=[
+    [0,.01,-.12,.88,.47,.60,jade],[0,.22,-.12,.66,.12,.47,jade],
+    [0,-.19,.13,.69,.15,.74,ivory],[0,-.085,.28,.67,.055,.52,ink],
+    [0,.025,.27,.68,.20,.52,jade],[0,.12,.42,.49,.065,.19,jade],
+    [0,.295,-.14,.18,.04,.30,gold]
+  ];
+  for(const side of [-1,1]){
+    skull.push([side*.33,.14,.03,.21,.21,.27,deep],
+      [side*.396,.15,.10,.135,.135,.18,eye],[side*.456,.15,.11,.03,.112,.042,ink],
+      [side*.35,.238,.015,.23,.06,.28,jade],[side*.20,.158,.43,.074,.024,.075,ink],
+      [side*.28,-.114,.41,.065,.115,.065,ivory],
+      [side*.396,-.005,-.16,.10,.07,.34,gold]);
+  }
+  function headPart(x,y,z,dx,dy,dz,a,b,f,w,h,d,color){
+    const rx=dz||dy,rz=-dx,ux=dy*rz,uy=dz*rx-dx*rz,uz=-dy*rx;
+    box(x+rx*a+ux*b+dx*f,y+uy*b+dy*f,z+rz*a+uz*b+dz*f,
+      Math.abs(rx)*w+Math.abs(ux)*h+Math.abs(dx)*d,
+      Math.abs(uy)*h+Math.abs(dy)*d,
+      Math.abs(rz)*w+Math.abs(uz)*h+Math.abs(dz)*d,color[0],color[1],color[2]);
+  }
+  function serpentHead(x,y,z,dir,time){
+    const dx=dir[0],dy=dir[1],dz=dir[2];
+    for(let i=0;i&lt;skull.length;i++){
+      const part=skull[i];
+      headPart(x,y,z,dx,dy,dz,part[0],part[1],part[2],part[3],part[4],part[5],part[6]);
+    }
+    const length=.19+.15*Math.cos(time*5);
+    headPart(x,y,z,dx,dy,dz,0,-.09,.50+length/2,.047,.035,length,coral);
+    for(let side=-1;side&lt;=1;side+=2)
+      headPart(x,y,z,dx,dy,dz,side*.032,-.09,.52+length,.036,.029,.085,coral);
+  }
   function draw(s,cfg,dt){
     const w=canvas.width,h=canvas.height;if(!w||!h)return;
     gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
@@ -221,17 +256,30 @@ function createVoxelRenderer(canvas) {
       const p=body[i],old=cfg.preview||!s.started||s.over?p:s.prev[i]||p;
       const x=old[0]+(p[0]-old[0])*t,y=old[1]+(p[1]-old[1])*t,z=old[2]+(p[2]-old[2])*t;
       occupancy[p[0]+9*p[2]+81*p[1]]=255;
-      const size=i===0?.80:.73-.21*i/body.length;
-      box(x,y,z,size,size*.82,size,.85,i%3===0?.39:.55,.13);
-      box(x,y-size*.31,z,size*.89,.17,size*.90,.92,.74,.42);
-      if(i===0){
-        const dx=s.dir[0],dy=s.dir[1],dz=s.dir[2],sx=dz||dy,sz=-dx;
-        box(x+dx*.35,y+dy*.35,z+dz*.35,.47,.38,.47,.75,.36,.08);
-        for(let side=-1;side&lt;=1;side+=2)box(x+dx*.29+sx*.35*side,y+.13+dy*.29,z+dz*.29+sz*.35*side,.13,.13,.13,.91,.95,.52,.6);
+      if(i===0){serpentHead(x,y,z,s.dir,s.t); }
+      else {
+        const size=.76-.42*Math.pow(i/body.length,2);
+        const front=body[i-1],before=cfg.preview||!s.started||s.over?front:s.prev[i-1]||front;
+        const ax=before[0]+(front[0]-before[0])*t,ay=before[1]+(front[1]-before[1])*t,az=before[2]+(front[2]-before[2])*t;
+        // Overlapping neck joints keep the silhouette continuous through corners.
+        box((ax+x)/2,(ay+y)/2,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),Math.max(size*.58,Math.abs(ay-y)*.82),Math.max(size*.68,Math.abs(az-z)*.82),.095,.32,.23);
+        box(x,y,z,size,size*.75,size,.15,.49,.32);
+        box(x,y-size*.31,z,size*.84,size*.21,size*.86,.84,.73,.43);
+        box(x,y+size*.34,z,size*.72,size*.16,size*.72,.10,.36,.25);
+        const side=i%2?1:-1;
+        box(x+side*size*.21,y+size*.418,z,size*.37,size*.065,size*.39,.055,.20,.15);
+        box(x+side*size*.21,y+size*.456,z,size*.16,size*.025,size*.17,.91,.62,.24);
       }
     }
-    const orb=s.orb,pulse=.34+.04*Math.sin(5*s.t);
-    box(orb[0],orb[1],orb[2],pulse,pulse,pulse,.99,.64,.14,1.1);
+    const orb=s.orb,ox=orb[0],oy=orb[1]+.035*Math.sin(4*s.t),oz=orb[2];
+    // Amber fruit with lobes, a stem, and a two-step leaf.
+    box(ox,oy,oz,.44,.29,.39,.97,.49,.075,.32);
+    box(ox,oy-.15,oz,.31,.10,.30,.81,.33,.045,.22);
+    box(ox-.102,oy+.15,oz,.18,.10,.29,1,.65,.16,.35);
+    box(ox+.102,oy+.15,oz,.18,.10,.29,1,.58,.11,.32);
+    box(ox,oy+.245,oz,.048,.18,.05,.38,.21,.08);
+    box(ox+.083,oy+.28,oz,.155,.045,.088,.28,.69,.27);
+    box(ox+.162,oy+.313,oz,.085,.035,.063,.49,.80,.32);
     box(orb[0],-.49,orb[2],.36,.025,.36,.83,.49,.09,.4);
     // Wall projections preserve the original depth and altitude cues.
     box(8.5,orb[1],orb[2],.021,.21,.21,.85,.48,.09,.3);
@@ -240,11 +288,38 @@ function createVoxelRenderer(canvas) {
     box(8.5,head[1],head[2],.021,.24,.24,.19,.51,.55);
     box(head[0],head[1],8.5,.24,.24,.021,.19,.51,.55);
     box(head[0],-.49,head[2],.45,.018,.45,.22,.65,.61);
-    if(s.special){const p=s.special.p,b=s.special.kind===&#x27;blessing&#x27;;box(p[0],p[1],p[2],.49,.49,.49,b?.04:.86,b?.69:.07,b?.89:.14,.65);
-      box(p[0],p[1]+.32,p[2],b?.32:.09,.09,.09,1,1,1,.7);if(b)box(p[0],p[1]+.32,p[2],.09,.09,.32,1,1,1,.7);}
-    for(let i=0;i&lt;s.obstacles.length;i++){const o=s.obstacles[i],p=o.p,live=s.t&gt;=o.activeAt;
-      const size=live?.83:.42+.14*Math.sin(s.t*8);box(p[0],p[1],p[2],size,size,size,live?.23:.85,.14,.20,live?0:.45);
-      if(live)occupancy[p[0]+9*p[2]+81*p[1]]=255;}
+    if(s.special){
+      const p=s.special.p,x=p[0],y=p[1],z=p[2];
+      if(s.special.kind===&#x27;blessing&#x27;){
+        for(let tier=-2;tier&lt;=2;tier++){
+          const width=.44-.14*Math.abs(tier);
+          box(x,y+tier*.103,z,width,.105,width,.095,.78,.88,.52);
+        }
+        for(let side=-1;side&lt;=1;side+=2){
+          box(x+side*.26,y,z,.12,.19,.12,.43,.92,.90,.35);
+          box(x+side*.35,y+.10,z,.075,.16,.085,.67,.98,.94,.4);
+        }
+      }else{
+        box(x,y,z,.40,.39,.36,.44,.065,.13);
+        for(let side=-1;side&lt;=1;side+=2){
+          box(x+side*.20,y+.18,z,.13,.26,.15,.87,.17,.24,.28);
+          box(x+side*.26,y+.31,z,.065,.15,.08,1,.44,.30,.25);
+        }
+        box(x,y-.23,z,.16,.19,.18,.73,.10,.18);
+        box(x,y+.025,z+.19,.24,.07,.035,1,.35,.22,.8);
+      }
+    }
+    for(let i=0;i&lt;s.obstacles.length;i++){
+      const o=s.obstacles[i],p=o.p,live=s.t&gt;=o.activeAt;
+      const size=live?.74:.35+.09*Math.sin(s.t*8);
+      box(p[0],p[1],p[2],size,size,size,.22,.16,.23);
+      for(let side=-1;side&lt;=1;side+=2){
+        box(p[0],p[1]+side*size*.42,p[2],size*1.10,size*.14,size*1.10,.48,.31,.19);
+        box(p[0]+side*size*.48,p[1],p[2],.05,size*.31,size*.27,.96,.31,.13,.5);
+      }
+      box(p[0],p[1],p[2]+size*.5,size*.45,.08,.04,.98,.35,.12,.58);
+      if(live)occupancy[p[0]+9*p[2]+81*p[1]]=255;
+    }
     for(let i=0;i&lt;particles.length;i+=7){
       const life=particles[i+6];if(!life)continue;
       const sign=Math.sign(life),left=Math.max(0,Math.abs(life)-dt);particles[i+6]=left*sign;

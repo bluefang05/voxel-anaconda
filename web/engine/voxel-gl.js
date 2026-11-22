@@ -42,7 +42,7 @@ function createVoxelRenderer(canvas) {
       if(pos.y<-.45 && n.y>.9){
         // Soft projected shadows from occupied cells. A wider kernel softens distant samples.
         for(int i=1;i<=16;i++){
-          float t=float(i)*.56; vec3 q=pos+sun*t; float r=.09+.036*t;
+          float t=float(i)*.56; vec3 q=pos+vec3(0.,t,0.); float r=.09+.036*t;
           float cover=occupied(q)+occupied(q+vec3(r,0,r))+occupied(q+vec3(-r,0,r))+occupied(q+vec3(0,0,-r));
           shade=min(shade,1.-cover*.15);
         }
@@ -161,16 +161,24 @@ function createVoxelRenderer(canvas) {
     }
     gl.bindTexture(gl.TEXTURE_2D,null);
     count=fixed;occupancy.fill(0);
+    let headX=0,headY=0,headZ=0;
     const body=cfg.preview?preview:s.body,clock=Math.min(1,s.clock),t=clock*clock*(3-2*clock);
     for(let i=0;i<body.length;i++){
       const p=body[i],old=cfg.preview||!s.started||s.over?p:s.prev[i]||p;
       const x=old[0]+(p[0]-old[0])*t,y=old[1]+(p[1]-old[1])*t,z=old[2]+(p[2]-old[2])*t;
       occupancy[p[0]+9*p[2]+81*p[1]]=255;
-      if(i===0){serpentHead(x,y,z,s.dir,s.t); }
+      const footprint=i===0?.82:.76-.42*Math.pow(i/body.length,2);
+      // Orthogonal footprints follow the same interpolated positions as the model.
+      box(x,-.495,z,footprint,.012,footprint,.018,.039,.043);
+      if(i===0){
+        headX=x;headY=y;headZ=z;
+        serpentHead(x,y,z,s.dir,s.t);
+      }
       else {
         const size=.76-.42*Math.pow(i/body.length,2);
         const front=body[i-1],before=cfg.preview||!s.started||s.over?front:s.prev[i-1]||front;
         const ax=before[0]+(front[0]-before[0])*t,ay=before[1]+(front[1]-before[1])*t,az=before[2]+(front[2]-before[2])*t;
+        box((ax+x)/2,-.495,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),.012,Math.max(size*.68,Math.abs(az-z)*.82),.018,.039,.043);
         // Overlapping neck joints keep the silhouette continuous through corners.
         box((ax+x)/2,(ay+y)/2,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),Math.max(size*.58,Math.abs(ay-y)*.82),Math.max(size*.68,Math.abs(az-z)*.82),.095,.32,.23);
         box(x,y,z,size,size*.75,size,.15,.49,.32);
@@ -194,10 +202,24 @@ function createVoxelRenderer(canvas) {
     // Wall projections preserve the original depth and altitude cues.
     box(8.5,orb[1],orb[2],.021,.21,.21,.85,.48,.09,.3);
     box(orb[0],orb[1],8.5,.21,.21,.021,.85,.48,.09,.3);
-    const head=body[0];
-    box(8.5,head[1],head[2],.021,.24,.24,.19,.51,.55);
-    box(head[0],head[1],8.5,.24,.24,.021,.19,.51,.55);
-    box(head[0],-.49,head[2],.45,.018,.45,.22,.65,.61);
+    // Cyan hollow reticles identify the head on the two rear walls and floor.
+    // The walls at negative coordinates stay behind the snake for this camera.
+    const wall=-.49, half=.29, thickness=.035;
+    for(let sign=-1;sign<=1;sign+=2){
+      box(wall,headY+sign*half,headZ,.014,thickness,.61,.19,.76,.82,.35);
+      box(wall,headY,headZ+sign*half,.014,.61,thickness,.19,.76,.82,.35);
+      box(headX+sign*half,headY,wall,thickness,.61,.014,.19,.76,.82,.35);
+      box(headX,headY+sign*half,wall,.61,thickness,.014,.19,.76,.82,.35);
+      box(headX+sign*half,-.48,headZ,thickness,.012,.61,.19,.76,.82,.28);
+      box(headX,-.48,headZ+sign*half,.61,.012,thickness,.19,.76,.82,.28);
+    }
+    box(wall,headY,headZ,.018,.095,.095,.48,.93,.91,.35);
+    box(headX,headY,wall,.095,.095,.018,.48,.93,.91,.35);
+    // Dotted perpendicular guides make the correspondence with the head explicit.
+    for(let at=wall+.18;at<headX-.40;at+=.42)
+      box(at,headY,headZ,.085,.018,.018,.12,.37,.39,.12);
+    for(let at=wall+.18;at<headZ-.40;at+=.42)
+      box(headX,headY,at,.018,.018,.085,.12,.37,.39,.12);
     if(s.special){
       const p=s.special.p,x=p[0],y=p[1],z=p[2];
       if(s.special.kind==='blessing'){

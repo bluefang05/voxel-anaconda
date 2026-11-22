@@ -30,7 +30,7 @@ function createVoxelRenderer(canvas) {
         dot(delta,upAxis)*lens.y,1.01*depth-.5,depth);
     }`,`
     in vec3 pos,n,local; flat in vec4 color; out vec4 pixel;
-    uniform vec3 beacon; uniform sampler2D blocks;
+    uniform vec3 beacon; uniform sampler2D blocks; uniform float showGuides;
     float occupied(vec3 p){
       ivec3 c=ivec3(floor(p+.5));
       if(any(lessThan(c,ivec3(0))) || any(greaterThan(c,ivec3(8)))) return 0.;
@@ -39,7 +39,7 @@ function createVoxelRenderer(canvas) {
     void main(){
       vec3 sun=normalize(vec3(-.45,.90,.32)), toLight=beacon-pos;
       float shade=1., ao=1.;
-      if(pos.y<-.45 && n.y>.9){
+      if(showGuides>.5 && pos.y<-.45 && n.y>.9){
         // Soft projected shadows from occupied cells. A wider kernel softens distant samples.
         for(int i=1;i<=16;i++){
           float t=float(i)*.56; vec3 q=pos+vec3(0.,t,0.); float r=.09+.036*t;
@@ -64,6 +64,7 @@ function createVoxelRenderer(canvas) {
       pixel=vec4(pow(c,vec3(.91)),1);}
     `);
   const loc=(p,k)=>gl.getUniformLocation(p,k);
+  const guides=loc(scene,'showGuides');
   const right=loc(scene,'rightAxis'),up=loc(scene,'upAxis'),eye=loc(scene,'eyeAxis'),lens=loc(scene,'lens'),beacon=loc(scene,'beacon'),texel=loc(post,'texel');
   const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
   const vertices=[];
@@ -160,6 +161,7 @@ function createVoxelRenderer(canvas) {
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
     }
     gl.bindTexture(gl.TEXTURE_2D,null);
+    const showGuides=!(s.effect?.kind==='blind'&&s.t<s.effect.until);
     count=fixed;occupancy.fill(0);
     let headX=0,headY=0,headZ=0;
     const body=cfg.preview?preview:s.body,clock=Math.min(1,s.clock),t=clock*clock*(3-2*clock);
@@ -169,7 +171,7 @@ function createVoxelRenderer(canvas) {
       occupancy[p[0]+9*p[2]+81*p[1]]=255;
       const footprint=i===0?.82:.76-.42*Math.pow(i/body.length,2);
       // Orthogonal footprints follow the same interpolated positions as the model.
-      box(x,-.495,z,footprint,.012,footprint,.018,.039,.043);
+      if(showGuides)box(x,-.495,z,footprint,.012,footprint,.018,.039,.043);
       if(i===0){
         headX=x;headY=y;headZ=z;
         serpentHead(x,y,z,s.dir,s.t);
@@ -178,7 +180,7 @@ function createVoxelRenderer(canvas) {
         const size=.76-.42*Math.pow(i/body.length,2);
         const front=body[i-1],before=cfg.preview||!s.started||s.over?front:s.prev[i-1]||front;
         const ax=before[0]+(front[0]-before[0])*t,ay=before[1]+(front[1]-before[1])*t,az=before[2]+(front[2]-before[2])*t;
-        box((ax+x)/2,-.495,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),.012,Math.max(size*.68,Math.abs(az-z)*.82),.018,.039,.043);
+        if(showGuides)box((ax+x)/2,-.495,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),.012,Math.max(size*.68,Math.abs(az-z)*.82),.018,.039,.043);
         // Overlapping neck joints keep the silhouette continuous through corners.
         box((ax+x)/2,(ay+y)/2,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),Math.max(size*.58,Math.abs(ay-y)*.82),Math.max(size*.68,Math.abs(az-z)*.82),.095,.32,.23);
         box(x,y,z,size,size*.75,size,.15,.49,.32);
@@ -198,6 +200,7 @@ function createVoxelRenderer(canvas) {
     box(ox,oy+.245,oz,.048,.18,.05,.38,.21,.08);
     box(ox+.083,oy+.28,oz,.155,.045,.088,.28,.69,.27);
     box(ox+.162,oy+.313,oz,.085,.035,.063,.49,.80,.32);
+    if(showGuides){
     box(orb[0],-.49,orb[2],.36,.025,.36,.83,.49,.09,.4);
     // Wall projections preserve the original depth and altitude cues.
     box(8.5,orb[1],orb[2],.021,.21,.21,.85,.48,.09,.3);
@@ -220,6 +223,7 @@ function createVoxelRenderer(canvas) {
       box(at,headY,headZ,.085,.018,.018,.12,.37,.39,.12);
     for(let at=wall+.18;at<headZ-.40;at+=.42)
       box(headX,headY,at,.018,.018,.085,.12,.37,.39,.12);
+    }
     if(s.special){
       const p=s.special.p,x=p[0],y=p[1],z=p[2];
       if(s.special.kind==='blessing'){
@@ -262,6 +266,7 @@ function createVoxelRenderer(canvas) {
     gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clearColor(.032,.077,.095,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(scene);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,instances,0,count*10);
     const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),sp=Math.sin(s.pitch),cp=Math.cos(s.pitch),f=1.64*Math.min(w,h);
+    gl.uniform1f(guides,showGuides?1:0);
     gl.uniform3f(right,cy,0,-sy);gl.uniform3f(up,-sp*sy,cp,-sp*cy);gl.uniform3f(eye,cp*sy,sp,cp*cy);
     gl.uniform4f(lens,f/w,f/h,24.8/(1+(cfg.zoom-1)*.55),cfg.preview?.34:0);gl.uniform3f(beacon,orb[0],orb[1],orb[2]);
     gl.drawArraysInstanced(gl.TRIANGLES,0,36,count);

@@ -120,7 +120,7 @@ function createVoxelRenderer(canvas) {
         dot(delta,upAxis)*lens.y,1.01*depth-.5,depth);
     }`,`
     in vec3 pos,n,local; flat in vec4 color; out vec4 pixel;
-    uniform vec3 beacon; uniform sampler2D blocks;
+    uniform vec3 beacon; uniform sampler2D blocks; uniform float showGuides;
     float occupied(vec3 p){
       ivec3 c=ivec3(floor(p+.5));
       if(any(lessThan(c,ivec3(0))) || any(greaterThan(c,ivec3(8)))) return 0.;
@@ -129,7 +129,7 @@ function createVoxelRenderer(canvas) {
     void main(){
       vec3 sun=normalize(vec3(-.45,.90,.32)), toLight=beacon-pos;
       float shade=1., ao=1.;
-      if(pos.y&lt;-.45 &amp;&amp; n.y&gt;.9){
+      if(showGuides&gt;.5 &amp;&amp; pos.y&lt;-.45 &amp;&amp; n.y&gt;.9){
         // Soft projected shadows from occupied cells. A wider kernel softens distant samples.
         for(int i=1;i&lt;=16;i++){
           float t=float(i)*.56; vec3 q=pos+vec3(0.,t,0.); float r=.09+.036*t;
@@ -154,6 +154,7 @@ function createVoxelRenderer(canvas) {
       pixel=vec4(pow(c,vec3(.91)),1);}
     `);
   const loc=(p,k)=&gt;gl.getUniformLocation(p,k);
+  const guides=loc(scene,&#x27;showGuides&#x27;);
   const right=loc(scene,&#x27;rightAxis&#x27;),up=loc(scene,&#x27;upAxis&#x27;),eye=loc(scene,&#x27;eyeAxis&#x27;),lens=loc(scene,&#x27;lens&#x27;),beacon=loc(scene,&#x27;beacon&#x27;),texel=loc(post,&#x27;texel&#x27;);
   const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
   const vertices=[];
@@ -250,6 +251,7 @@ function createVoxelRenderer(canvas) {
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
     }
     gl.bindTexture(gl.TEXTURE_2D,null);
+    const showGuides=!(s.effect?.kind===&#x27;blind&#x27;&amp;&amp;s.t&lt;s.effect.until);
     count=fixed;occupancy.fill(0);
     let headX=0,headY=0,headZ=0;
     const body=cfg.preview?preview:s.body,clock=Math.min(1,s.clock),t=clock*clock*(3-2*clock);
@@ -259,7 +261,7 @@ function createVoxelRenderer(canvas) {
       occupancy[p[0]+9*p[2]+81*p[1]]=255;
       const footprint=i===0?.82:.76-.42*Math.pow(i/body.length,2);
       // Orthogonal footprints follow the same interpolated positions as the model.
-      box(x,-.495,z,footprint,.012,footprint,.018,.039,.043);
+      if(showGuides)box(x,-.495,z,footprint,.012,footprint,.018,.039,.043);
       if(i===0){
         headX=x;headY=y;headZ=z;
         serpentHead(x,y,z,s.dir,s.t);
@@ -268,7 +270,7 @@ function createVoxelRenderer(canvas) {
         const size=.76-.42*Math.pow(i/body.length,2);
         const front=body[i-1],before=cfg.preview||!s.started||s.over?front:s.prev[i-1]||front;
         const ax=before[0]+(front[0]-before[0])*t,ay=before[1]+(front[1]-before[1])*t,az=before[2]+(front[2]-before[2])*t;
-        box((ax+x)/2,-.495,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),.012,Math.max(size*.68,Math.abs(az-z)*.82),.018,.039,.043);
+        if(showGuides)box((ax+x)/2,-.495,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),.012,Math.max(size*.68,Math.abs(az-z)*.82),.018,.039,.043);
         // Overlapping neck joints keep the silhouette continuous through corners.
         box((ax+x)/2,(ay+y)/2,(az+z)/2,Math.max(size*.68,Math.abs(ax-x)*.82),Math.max(size*.58,Math.abs(ay-y)*.82),Math.max(size*.68,Math.abs(az-z)*.82),.095,.32,.23);
         box(x,y,z,size,size*.75,size,.15,.49,.32);
@@ -288,6 +290,7 @@ function createVoxelRenderer(canvas) {
     box(ox,oy+.245,oz,.048,.18,.05,.38,.21,.08);
     box(ox+.083,oy+.28,oz,.155,.045,.088,.28,.69,.27);
     box(ox+.162,oy+.313,oz,.085,.035,.063,.49,.80,.32);
+    if(showGuides){
     box(orb[0],-.49,orb[2],.36,.025,.36,.83,.49,.09,.4);
     // Wall projections preserve the original depth and altitude cues.
     box(8.5,orb[1],orb[2],.021,.21,.21,.85,.48,.09,.3);
@@ -310,6 +313,7 @@ function createVoxelRenderer(canvas) {
       box(at,headY,headZ,.085,.018,.018,.12,.37,.39,.12);
     for(let at=wall+.18;at&lt;headZ-.40;at+=.42)
       box(headX,headY,at,.018,.018,.085,.12,.37,.39,.12);
+    }
     if(s.special){
       const p=s.special.p,x=p[0],y=p[1],z=p[2];
       if(s.special.kind===&#x27;blessing&#x27;){
@@ -352,6 +356,7 @@ function createVoxelRenderer(canvas) {
     gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clearColor(.032,.077,.095,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(scene);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,instances,0,count*10);
     const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),sp=Math.sin(s.pitch),cp=Math.cos(s.pitch),f=1.64*Math.min(w,h);
+    gl.uniform1f(guides,showGuides?1:0);
     gl.uniform3f(right,cy,0,-sy);gl.uniform3f(up,-sp*sy,cp,-sp*cy);gl.uniform3f(eye,cp*sy,sp,cp*cy);
     gl.uniform4f(lens,f/w,f/h,24.8/(1+(cfg.zoom-1)*.55),cfg.preview?.34:0);gl.uniform3f(beacon,orb[0],orb[1],orb[2]);
     gl.drawArraysInstanced(gl.TRIANGLES,0,36,count);
@@ -397,12 +402,12 @@ const TEXT={
   en:{score:&#x27;Score&#x27;,length:&#x27;Length&#x27;,best:&#x27;Best&#x27;,time:&#x27;Time&#x27;,effect:&#x27;Effect&#x27;,pause:&#x27;PAUSE&#x27;,
     life:&#x27;Life&#x27;,blessingLife:&#x27;BLESSING · EXTRA LIFE&#x27;,curseGrowth:&#x27;CURSE · GROWTH +3&#x27;,curseDeath:&#x27;The curse had other plans.&#x27;,lifeSaved:&#x27;EXTRA LIFE · SAVED! CHOOSE A DIRECTION&#x27;,
     intro:&#x27;Orange = objective. Cyan = blessing. Red = risk and reward. Dark temporary blocks warn first, then become solid.&#x27;,
-    slow:&#x27;SLOW&#x27;,fever:&#x27;FEVER&#x27;,blessing:&#x27;BLESSING · SLOW TIME&#x27;,curse:&#x27;CURSE · FEVER · +300&#x27;,
+    blind:&#x27;NO GUIDES&#x27;,curseBlind:&#x27;CURSE · NO GUIDES · 12s&#x27;,slow:&#x27;SLOW&#x27;,fever:&#x27;FEVER&#x27;,blessing:&#x27;BLESSING · SLOW TIME&#x27;,curse:&#x27;CURSE · FEVER · +300&#x27;,
     wall:&#x27;You hit a wall of the large cube.&#x27;,obstacle:&#x27;You hit a temporary obstacle.&#x27;,self:&#x27;You hit your own body.&#x27;},
   es:{score:&#x27;Puntos&#x27;,length:&#x27;Longitud&#x27;,best:&#x27;Récord&#x27;,time:&#x27;Tiempo&#x27;,effect:&#x27;Efecto&#x27;,pause:&#x27;PAUSA&#x27;,
     life:&#x27;Vida&#x27;,blessingLife:&#x27;BENDICIÓN · VIDA EXTRA&#x27;,curseGrowth:&#x27;MALDICIÓN · CRECIMIENTO +3&#x27;,curseDeath:&#x27;La maldición tenía otros planes.&#x27;,lifeSaved:&#x27;VIDA EXTRA · ¡SALVADO! ELIGE DIRECCIÓN&#x27;,
     intro:&#x27;Naranja = objetivo. Celeste = bendición. Rojo = riesgo y recompensa. Los bloques oscuros temporales primero avisan y después se vuelven sólidos.&#x27;,
-    slow:&#x27;LENTO&#x27;,fever:&#x27;FIEBRE&#x27;,blessing:&#x27;BENDICIÓN · TIEMPO LENTO&#x27;,curse:&#x27;MALDICIÓN · FIEBRE · +300&#x27;,
+    blind:&#x27;SIN REFERENCIAS&#x27;,curseBlind:&#x27;MALDICIÓN · SIN REFERENCIAS · 12s&#x27;,slow:&#x27;LENTO&#x27;,fever:&#x27;FIEBRE&#x27;,blessing:&#x27;BENDICIÓN · TIEMPO LENTO&#x27;,curse:&#x27;MALDICIÓN · FIEBRE · +300&#x27;,
     wall:&#x27;Golpeaste una pared del cubo grande.&#x27;,obstacle:&#x27;Chocaste con un obstáculo temporal.&#x27;,self:&#x27;Chocaste con tu propio cuerpo.&#x27;},
   pt:{score:&#x27;Pontos&#x27;,length:&#x27;Comprimento&#x27;,best:&#x27;Recorde&#x27;,time:&#x27;Tempo&#x27;,effect:&#x27;Efeito&#x27;,pause:&#x27;PAUSA&#x27;,
     life:&#x27;Vida&#x27;,blessingLife:&#x27;BÊNÇÃO · VIDA EXTRA&#x27;,curseGrowth:&#x27;MALDIÇÃO · CRESCIMENTO +3&#x27;,curseDeath:&#x27;A maldição tinha outros planos.&#x27;,lifeSaved:&#x27;VIDA EXTRA · SALVO! ESCOLHA UMA DIREÇÃO&#x27;,
@@ -986,8 +991,13 @@ function collectSpecial(){
       S.pendingGrowth+=3;
       playSound(&#x27;curse&#x27;);
       toast(tx(&#x27;curseGrowth&#x27;),&#x27;#ff6b72&#x27;);
+    }else if(roll&lt;.65){
+      // 35%: remove spatial guides for twelve seconds of active play.
+      S.effect={kind:&#x27;blind&#x27;,until:S.t+12};
+      playSound(&#x27;curse&#x27;);
+      toast(tx(&#x27;curseBlind&#x27;),&#x27;#ff6b72&#x27;);
     }else{
-      // 70%: fiebre.
+      // 35%: fever.
       S.effect={kind:&#x27;fever&#x27;,until:S.t+EFFECT_TTL};
       playSound(&#x27;curse&#x27;);
       toast(tx(&#x27;curse&#x27;),&#x27;#ff6b72&#x27;);
@@ -1161,6 +1171,8 @@ function hud(){
   lenE.textContent=S.body.length;
   bestE.textContent=Math.max(S.best,S.score);
   labelBest.textContent=tx(&#x27;best&#x27;)+(cfg.difficultyLabel?&#x27; · &#x27;+cfg.difficultyLabel:&#x27;&#x27;);
+  const hiddenGuides=S.effect?.kind===&#x27;blind&#x27;&amp;&amp;S.t&lt;S.effect.until;
+  document.getElementById(&#x27;heightInfo&#x27;).style.display=hiddenGuides?&#x27;none&#x27;:&#x27;&#x27;;
   const delta=S.orb[1]-S.body[0][1];
   document.getElementById(&#x27;heightInfo&#x27;).textContent=
     `${HUD_LABELS[language][0]} ${S.body[0][1]+1}/${cfg.size} · ● ${delta===0?&#x27;=&#x27;:delta&gt;0?&#x27;↑ &#x27;+delta:&#x27;↓ &#x27;+(-delta)}`;
@@ -1177,7 +1189,7 @@ function hud(){
     effectPill.style.display=&#x27;block&#x27;;
     effectE.textContent=S.effect.kind===&#x27;slow&#x27;
       ? `◷ ${tx(&#x27;slow&#x27;)} ${left}s`
-      : `! ${tx(&#x27;fever&#x27;)} ${left}s`;
+      : `! ${tx(S.effect.kind===&#x27;blind&#x27;?&#x27;blind&#x27;:&#x27;fever&#x27;)} ${left}s`;
     effectE.style.color=S.effect.kind===&#x27;slow&#x27;?&#x27;#72e5ff&#x27;:&#x27;#ff737b&#x27;;
   }else{
     effectPill.style.display=&#x27;none&#x27;;
@@ -1258,6 +1270,7 @@ function planePatch(points,C,fill,stroke){
 }
 
 function locatorShadows(head,C){
+  if(S.effect?.kind===&quot;blind&quot;&amp;&amp;S.t&lt;S.effect.until)return;
   const wall=cfg.size-.5;
   const floor=-.5;
   const r=.34;
@@ -1302,6 +1315,7 @@ function locatorShadows(head,C){
 }
 
 function consumableShadows(position,C,colors){
+  if(S.effect?.kind===&quot;blind&quot;&amp;&amp;S.t&lt;S.effect.until)return;
   const wall=cfg.size-.5;
   const floor=-.5;
   const r=.22;

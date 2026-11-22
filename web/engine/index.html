@@ -81,12 +81,12 @@ const TEXT={
   en:{score:'Score',length:'Length',best:'Best',time:'Time',effect:'Effect',pause:'PAUSE',
     life:'Life',blessingLife:'BLESSING · EXTRA LIFE',curseGrowth:'CURSE · GROWTH +3',curseDeath:'The curse had other plans.',lifeSaved:'EXTRA LIFE · SAVED! CHOOSE A DIRECTION',
     intro:'Orange = objective. Cyan = blessing. Red = risk and reward. Dark temporary blocks warn first, then become solid.',
-    slow:'SLOW',fever:'FEVER',blessing:'BLESSING · SLOW TIME',curse:'CURSE · FEVER · +300',
+    blind:'NO GUIDES',curseBlind:'CURSE · NO GUIDES · 12s',slow:'SLOW',fever:'FEVER',blessing:'BLESSING · SLOW TIME',curse:'CURSE · FEVER · +300',
     wall:'You hit a wall of the large cube.',obstacle:'You hit a temporary obstacle.',self:'You hit your own body.'},
   es:{score:'Puntos',length:'Longitud',best:'Récord',time:'Tiempo',effect:'Efecto',pause:'PAUSA',
     life:'Vida',blessingLife:'BENDICIÓN · VIDA EXTRA',curseGrowth:'MALDICIÓN · CRECIMIENTO +3',curseDeath:'La maldición tenía otros planes.',lifeSaved:'VIDA EXTRA · ¡SALVADO! ELIGE DIRECCIÓN',
     intro:'Naranja = objetivo. Celeste = bendición. Rojo = riesgo y recompensa. Los bloques oscuros temporales primero avisan y después se vuelven sólidos.',
-    slow:'LENTO',fever:'FIEBRE',blessing:'BENDICIÓN · TIEMPO LENTO',curse:'MALDICIÓN · FIEBRE · +300',
+    blind:'SIN REFERENCIAS',curseBlind:'MALDICIÓN · SIN REFERENCIAS · 12s',slow:'LENTO',fever:'FIEBRE',blessing:'BENDICIÓN · TIEMPO LENTO',curse:'MALDICIÓN · FIEBRE · +300',
     wall:'Golpeaste una pared del cubo grande.',obstacle:'Chocaste con un obstáculo temporal.',self:'Chocaste con tu propio cuerpo.'},
   pt:{score:'Pontos',length:'Comprimento',best:'Recorde',time:'Tempo',effect:'Efeito',pause:'PAUSA',
     life:'Vida',blessingLife:'BÊNÇÃO · VIDA EXTRA',curseGrowth:'MALDIÇÃO · CRESCIMENTO +3',curseDeath:'A maldição tinha outros planos.',lifeSaved:'VIDA EXTRA · SALVO! ESCOLHA UMA DIREÇÃO',
@@ -670,8 +670,13 @@ function collectSpecial(){
       S.pendingGrowth+=3;
       playSound('curse');
       toast(tx('curseGrowth'),'#ff6b72');
+    }else if(roll<.65){
+      // 35%: remove spatial guides for twelve seconds of active play.
+      S.effect={kind:'blind',until:S.t+12};
+      playSound('curse');
+      toast(tx('curseBlind'),'#ff6b72');
     }else{
-      // 70%: fiebre.
+      // 35%: fever.
       S.effect={kind:'fever',until:S.t+EFFECT_TTL};
       playSound('curse');
       toast(tx('curse'),'#ff6b72');
@@ -845,6 +850,8 @@ function hud(){
   lenE.textContent=S.body.length;
   bestE.textContent=Math.max(S.best,S.score);
   labelBest.textContent=tx('best')+(cfg.difficultyLabel?' · '+cfg.difficultyLabel:'');
+  const hiddenGuides=S.effect?.kind==='blind'&&S.t<S.effect.until;
+  document.getElementById('heightInfo').style.display=hiddenGuides?'none':'';
   const delta=S.orb[1]-S.body[0][1];
   document.getElementById('heightInfo').textContent=
     `${HUD_LABELS[language][0]} ${S.body[0][1]+1}/${cfg.size} · ● ${delta===0?'=':delta>0?'↑ '+delta:'↓ '+(-delta)}`;
@@ -861,7 +868,7 @@ function hud(){
     effectPill.style.display='block';
     effectE.textContent=S.effect.kind==='slow'
       ? `◷ ${tx('slow')} ${left}s`
-      : `! ${tx('fever')} ${left}s`;
+      : `! ${tx(S.effect.kind==='blind'?'blind':'fever')} ${left}s`;
     effectE.style.color=S.effect.kind==='slow'?'#72e5ff':'#ff737b';
   }else{
     effectPill.style.display='none';
@@ -942,6 +949,7 @@ function planePatch(points,C,fill,stroke){
 }
 
 function locatorShadows(head,C){
+  if(S.effect?.kind==="blind"&&S.t<S.effect.until)return;
   const wall=cfg.size-.5;
   const floor=-.5;
   const r=.34;
@@ -986,6 +994,7 @@ function locatorShadows(head,C){
 }
 
 function consumableShadows(position,C,colors){
+  if(S.effect?.kind==="blind"&&S.t<S.effect.until)return;
   const wall=cfg.size-.5;
   const floor=-.5;
   const r=.22;

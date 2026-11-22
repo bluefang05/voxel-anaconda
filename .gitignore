@@ -4,3 +4,4 @@ artifacts/
 
 audio-import/
 __pycache__/
+.netlify/

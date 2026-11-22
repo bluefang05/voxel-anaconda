@@ -118,7 +118,7 @@ function createVoxelRenderer(canvas) {
   // Sculpt in local coordinates: width, height and distance toward the nose.
   // A signed permutation rotates each part through the six cardinal headings.
   const jade=[.12,.46,.32], deep=[.045,.19,.17], gold=[.9,.56,.17],
-        ivory=[.94,.82,.55], eye=[1,.71,.13], ink=[.035,.055,.046], coral=[.96,.24,.33];
+        ivory=[.94,.82,.55], iris=[1,.71,.13], ink=[.035,.055,.046], coral=[.96,.24,.33];
   const skull=[
     [0,.01,-.12,.88,.47,.60,jade],[0,.22,-.12,.66,.12,.47,jade],
     [0,-.19,.13,.69,.15,.74,ivory],[0,-.085,.28,.67,.055,.52,ink],
@@ -127,7 +127,7 @@ function createVoxelRenderer(canvas) {
   ];
   for(const side of [-1,1]){
     skull.push([side*.33,.14,.03,.21,.21,.27,deep],
-      [side*.396,.15,.10,.135,.135,.18,eye],[side*.456,.15,.11,.03,.112,.042,ink],
+      [side*.396,.15,.10,.135,.135,.18,iris],[side*.456,.15,.11,.03,.112,.042,ink],
       [side*.35,.238,.015,.23,.06,.28,jade],[side*.20,.158,.43,.074,.024,.075,ink],
       [side*.28,-.114,.41,.065,.115,.065,ivory],
       [side*.396,-.005,-.16,.10,.07,.34,gold]);

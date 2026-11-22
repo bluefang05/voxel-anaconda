@@ -31,3 +31,16 @@ Interfaz de PC inicial en español. El motor conserva sus traducciones heredadas
 Abrir **JUGAR.html** con doble clic: contiene interfaz, motor y audio, sin servidor. Tras editar los archivos de web, ejecutar `python build_standalone.py` para regenerar ese archivo y el ZIP para navegador.
 
 La primera revisión estética añade paleta jade/ámbar, tipografía editorial en títulos, paneles y HUD renovados, modelo de presentación en el menú, baldosas de profundidad, iluminación por cara de voxel y halos en consumibles. La presentación del menú no modifica la serpiente ni las reglas de la partida. Esta revisión pasó comprobaciones de sintaxis; queda pendiente la inspección visual y de rendimiento en equipos reales.
+
+
+## Audio 0.4
+
+- Orbe: sonido al recoger el objetivo (orb.mp3).
+- Bendición: sonido al recibir vida/tiempo lento o salvarse con vida extra (blessing.mp3).
+- Maldición: sonido al aplicar el riesgo (curse.mp3).
+- Muerte definitiva: death.wav; no se dispara cuando una vida extra salva la partida.
+- Nuevo récord: new_record.mp3 después de morir con récord nuevo.
+- Botones de menú y selector: menu.wav, también con activación por teclado.
+- Música: background.mp3 en bucle desde el primer movimiento; pausa en menús, pérdida de foco y muerte. Respeta el ajuste de música guardado.
+
+Muerte y menú son tonos procedurales provisionales. No se pudieron descargar snake_sfx_pack.zip y snake_neon_loop.mp3 por un fallo DNS; no se han incorporado esos archivos nuevos. Los otros efectos y la música siguen siendo los recursos heredados del proyecto móvil.

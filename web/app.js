@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), frame=$('world');
 let game, mode='menu', settingsReturn='menu';
-let prefs={sound:true,music:false,zoom:1.45};
+let prefs={sound:true,music:true,zoom:1.45};
 try{prefs={...prefs,...JSON.parse(localStorage.getItem('va-pc-settings')||'{}')}}catch{}
 function save(){try{localStorage.setItem('va-pc-settings',JSON.stringify(prefs))}catch{}}
 function apply(){game.setSoundEnabled(prefs.sound);game.setMusicEnabled(prefs.music);game.setZoom(prefs.zoom);game.setLanguage('es');game.setGuideEnabled(false)}
@@ -23,3 +23,7 @@ frame.addEventListener('load',()=>{game=frame.contentWindow.VoxelAnaconda;if(!ga
 $('play').onclick=play;$('pause').onclick=pause;$('help').onclick=help;$('settings').onclick=settings;
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.code==='Escape'){e.preventDefault();if(mode==='playing')pause();else if(mode==='paused')resume();return}if(e.code==='KeyF'){if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});return}if(mode!=='playing'||e.repeat)return;const key={ArrowUp:'W',ArrowDown:'S',ArrowLeft:'A',ArrowRight:'D',KeyW:'W',KeyA:'A',KeyS:'S',KeyD:'D',KeyJ:'J',KeyK:'K'}[e.code];if(key){e.preventDefault();game.move(key)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
+
+// One menu cue per confirmed interaction, including keyboard activation.
+document.addEventListener('click',e=>{if(e.target.closest('button')&&game)game.playEffect('menu')});
+$('difficulty').addEventListener('change',()=>game?.playEffect('menu'));

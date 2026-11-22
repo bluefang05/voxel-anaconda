@@ -258,6 +258,8 @@ const manhattan=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2
 const assetUrl=p=>new URL(p,window.location.href).href;
 
 const SOUND_DATA={
+  menu:assetUrl('../sfx/menu.wav'),
+  death:assetUrl('../sfx/death.wav'),
   orb:assetUrl('../sfx/orb.mp3'),
   blessing:assetUrl('../sfx/blessing.mp3'),
   record:assetUrl('../sfx/new_record.mp3'),
@@ -266,7 +268,7 @@ const SOUND_DATA={
 
 const MUSIC_SRC=assetUrl('../music/background.mp3');
 
-const SOUND_VOLUME={orb:.42,blessing:.55,record:.55,curse:.52};
+const SOUND_VOLUME={orb:.42,blessing:.55,record:.55,curse:.52,death:.62,menu:.32};
 const SOUNDS={};
 Object.keys(SOUND_DATA).forEach(k=>{
   try{
@@ -679,7 +681,9 @@ function die(msg,details={}){
     return;
   }
 
+  if(S.over)return;
   S.over=true;
+  playSound("death");
   S.impact=(details.attempted||S.body[0]).slice();
   S.paused=false;
   center.classList.add('hide');
@@ -1282,6 +1286,7 @@ function loop(now){
 }
 
 window.VoxelAnaconda={
+  playEffect(name){if(["menu","death","orb","blessing","curse","record"].includes(name))playSound(name);},
   setPreview(value){cfg.preview=!!value;document.getElementById("hud").style.display=cfg.preview?"none":"block";},
   move(key){
     const code='Key'+String(key).toUpperCase();

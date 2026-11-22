@@ -7,6 +7,7 @@ import zipfile
 root = Path(__file__).resolve().parent
 web = root / 'web'
 engine = (web / 'engine/index.html').read_text(encoding='utf-8')
+engine = engine.replace('<script src="voxel-gl.js"></script>', '<script>' + (web / 'engine/voxel-gl.js').read_text(encoding='utf-8-sig') + '</script>')
 for folder in ('music', 'sfx'):
     for resource in (web / folder).glob('*'):
         if resource.suffix not in ('.mp3', '.wav'): continue
@@ -19,7 +20,7 @@ page = page.replace('src="engine/index.html"', 'srcdoc="' + html.escape(engine, 
 page = page.replace('<script src="app.js"></script>', '<script>' + (web / 'app.js').read_text(encoding='utf-8') + '</script>')
 (root / 'JUGAR.html').write_text(page, encoding='utf-8')
 (root / 'artifacts').mkdir(exist_ok=True)
-with zipfile.ZipFile(root / 'artifacts/voxel-anaconda-pc-web-0.2.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(root / 'artifacts/voxel-anaconda-pc-web-0.5.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     for resource in web.rglob('*'):
         if resource.is_file():
             archive.write(resource, resource.relative_to(web))

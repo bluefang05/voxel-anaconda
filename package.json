@@ -4,7 +4,28 @@
   "private": true,
   "description": "Voxel Anaconda · arcade de puzles en tres dimensiones",
   "main": "desktop.cjs",
-  "scripts": {"start":"electron .", "pack:win":"electron-builder --win portable --x64"},
-  "devDependencies": {"electron":"^42.0.0", "electron-builder":"^26.0.0"},
-  "build": {"appId":"com.enmanuelapps.voxelanaconda.pc", "productName":"Voxel Anaconda", "directories":{"output":"dist"}, "files":["desktop.cjs","JUGAR.html","package.json"], "win":{"target":"portable"}}
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^42.0.0",
+    "electron-builder": "^26.0.0",
+    "javascript-obfuscator": "^5.10.1"
+  },
+  "build": {
+    "appId": "com.enmanuelapps.voxelanaconda.pc",
+    "productName": "Voxel Anaconda",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop.cjs",
+      "JUGAR.html",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    }
+  }
 }

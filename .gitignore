@@ -5,3 +5,4 @@ artifacts/
 audio-import/
 __pycache__/
 .netlify/
+dist_web_aspierd/

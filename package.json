@@ -1,10 +1,10 @@
 {
   "name": "voxel-anaconda-pc",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Voxel Anaconda PC prototype",
+  "description": "Voxel Anaconda · arcade de puzles en tres dimensiones",
   "main": "desktop.cjs",
   "scripts": {"start":"electron .", "pack:win":"electron-builder --win portable --x64"},
   "devDependencies": {"electron":"^42.0.0", "electron-builder":"^26.0.0"},
-  "build": {"appId":"com.enmanuelapps.voxelanaconda.pc", "productName":"Voxel Anaconda", "directories":{"output":"dist"}, "files":["desktop.cjs","web/**/*","package.json"], "win":{"target":"portable"}}
+  "build": {"appId":"com.enmanuelapps.voxelanaconda.pc", "productName":"Voxel Anaconda", "directories":{"output":"dist"}, "files":["desktop.cjs","JUGAR.html","package.json"], "win":{"target":"portable"}}
 }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voxel Anaconda | Muestra jugable</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a171b;color:#e8f3ec;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1230px;margin:auto;padding:clamp(24px,5vw,72px)}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #35504e;padding-bottom:18px;color:#a4c6b6;font-size:.88rem}
+button{font:inherit;cursor:pointer}header button{border:1px solid #648579;background:transparent;color:#e4f0e8;border-radius:5px;padding:5px 14px}
+section{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.25fr);gap:clamp(24px,4vw,60px);align-items:center;margin:clamp(28px,6vh,75px) 0}
+h1{font:500 clamp(3.5rem,6.6vw,6.2rem)/.94 Georgia,serif;letter-spacing:-.06em;margin:0 0 23px}h1 em{color:#f5ca83;font-weight:400}
+p{max-width:50ch}.lead{font:1.35rem/1.4 Georgia,serif;color:#e5ece1}.buttons{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 12px}.buttons button{border:1px solid #d8b16e;border-radius:6px;color:#161b17;background:#f1c780;font-weight:700;padding:11px 18px}.buttons button+button{background:#13312f;color:#dcf0e6;border-color:#60837a}
+small,figcaption{color:#adbfbb;font-size:.87rem}figure{margin:0}img{display:block;width:100%;height:auto;border:1px solid #39514e;border-radius:8px}figcaption{margin-top:8px}
+footer{border-top:1px solid #35504e;padding-top:16px;color:#adc7bd}.game{position:fixed;inset:0;width:100%;height:100%;border:0;background:#08161a}
+:focus-visible{outline:3px solid #ffdc8a;outline-offset:4px}[hidden]{display:none!important}
+@media(max-width:800px){section{grid-template-columns:1fr}figure{max-width:590px}h1 br{display:none}}
+@media print{body{background:white;color:#172623}main{padding:0}.buttons,header button,small{display:none}.lead,figcaption,footer,header{color:#344c45}}
+</style>
+<main id="cover"><header><span>bluefang05 · PC</span><button id="language" type="button">English</button></header>
+<section><article><h1>Voxel<br> <em>Anaconda</em></h1>
+<p class="lead" id="lead"></p><p id="pitch"></p><div class="buttons"><button id="campaign"></button><button id="plates"></button></div>
+<small id="controls"></small></article>
+<figure><img src="data:image/png;base64,__SCREENSHOT__" width="1440" height="960" alt="Contrapeso"><figcaption id="caption"></figcaption></figure></section>
+<footer id="scope"></footer></main>
+<script id="bundle" type="application/octet-stream">__GAME__</script>
+<script>
+const copy={
+ es:{lead:'¿Puedes entrar al portal mientras tu cola mantiene abierta la puerta?',pitch:'Guía una serpiente entre frutos suspendidos, compuertas y placas de presión. Cada fruto alarga tu cuerpo. Esa longitud que complica el siguiente giro también puede ser la solución de la sala.',campaign:'Empezar la campaña',plates:'Probar Contrapeso',controls:'Teclado: WASD o flechas para girar, J y K para cambiar de altura. Esc pausa.',caption:'Contrapeso · Al recoger los tres frutos, cubre las dos placas violetas a la vez y entra en el portal.',scope:'36 niveles de campaña · 30 puzles por turnos · Torre infinita · Un jugador · Se juega sin conexión'},
+ en:{lead:'Can you reach the exit while your tail holds the door open?',pitch:'Steer a snake through suspended fruit, timed gates and pressure plates. Each fruit adds a segment. The length that makes your next turn harder can also be the tool that solves the room.',campaign:'Start the campaign',plates:'Try Counterweight',controls:'WASD or arrows to steer, J and K to change height. Esc pauses. Some game text is in Spanish.',caption:'Counterweight · Collect three fruit, hold both purple plates down and enter the portal.',scope:'36 campaign levels · 30 turn-based puzzles · Infinite Tower · Single player · Playable offline'}
+};
+let lang=navigator.language.toLowerCase().startsWith('es')?'es':'en';
+function render(){
+ document.documentElement.lang=lang;
+ for(const [id,value] of Object.entries(copy[lang]))document.getElementById(id).textContent=value;
+ document.querySelector('#language').textContent=lang==='es'?'English':'Español';
+}
+document.querySelector('#language').onclick=()=>{lang=lang==='es'?'en':'es';render()};
+function launch(index){
+ const encoded=document.querySelector('#bundle').textContent;
+ const game=document.createElement('iframe');game.className='game';game.title='Voxel Anaconda';game.allowFullscreen=true;
+ game.onload=()=>{
+   const win=game.contentWindow;
+   if(typeof win.startMission!=='function')return;
+   win.startMission('campaign',index,index!==0);
+   win.focus();
+ };
+ let source=new TextDecoder().decode(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)));
+ // A reviewer trying a late chamber gets a separate local profile.
+ game.srcdoc=source.replace('<html lang="es">','<html lang="'+lang+'" data-review-language="'+lang+'">');
+ document.querySelector('#cover').hidden=true;document.body.append(game);
+}
+document.querySelector('#campaign').onclick=()=>launch(0);
+document.querySelector('#plates').onclick=()=>launch(7);
+render();
+</script></html>

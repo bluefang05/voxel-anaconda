@@ -40,3 +40,67 @@ body:not(.playing):not(.modal) #panel{top:108px;bottom:92px;transform:none;max-h
 #menu{width:100%}#menu h1{font-size:clamp(44px,7.3vh,76px);line-height:1.03;margin:18px 0}#menu .intro{margin:16px 0;font-size:13px}#menu .features{margin:18px 0 15px;padding:13px 0}#menu .actions{margin-bottom:10px}#menu small{font-size:10px}header{z-index:3}#panel{z-index:2}aside{z-index:2}footer{z-index:3}
 @media(max-height:760px){body:not(.playing):not(.modal) #panel{top:82px;bottom:76px}#menu h1{font-size:clamp(34px,7vh,52px);margin:12px 0}#menu .intro{font-size:11px;line-height:1.6;margin:10px 0}#menu .features{padding:9px 0;margin:11px 0}#menu select{padding:9px}#menu .actions button{padding:9px}#menu .eyebrow{font-size:8px}}
 @media(max-width:760px){body:not(.playing):not(.modal) #panel{width:90vw;top:80px;bottom:90px;overflow:auto;display:block}#menu h1{font-size:44px}}
+
+#menu details{font:13px system-ui;background:#102229;padding:6px 10px;margin:6px 0;border-radius:5px}
+#menu summary{cursor:pointer}#menu details label{display:block;padding:6px}
+body:not(.playing) #runHint,#runHint:empty{display:none}
+body:not(.playing):not(.modal) #panel{overflow:auto;align-items:safe center}
+body.modal aside{display:none}
+@media(max-height:620px){aside{display:none}footer{min-height:40px;gap:10px;flex-wrap:wrap}body.playing #world{inset:40px 0;height:calc(100% - 84px)}}
+
+body:not(.playing) #undo,body:not(.playing) #shed{display:none}
+#levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;max-height:48vh;overflow-y:auto;padding-right:6px}
+#levels h3{grid-column:1/-1;color:#e8ba78;margin:10px 0 3px}
+#levels button:disabled{opacity:.48}
+body.modal #panel{width:min(640px,92vw);overflow-y:auto;max-height:78vh}
+body.modal #buttons{display:flex;flex-wrap:wrap}body.modal #buttons button{flex:1 1 45%}
+body.playing #runHint{max-width:52vw;color:#ffdc9c}
+
+body:not(.playing) #grandMolt{display:none}#grandMolt:not(:disabled){border-color:#ffd487;color:#ffe1a3}#grandMolt:disabled{cursor:default;opacity:.7}
+
+body:not(.playing) #turnHint,body:not(.playing) #skinHint,#turnHint:empty,#skinHint:empty{display:none}
+body.playing footer{flex-wrap:wrap;gap:6px 14px}#turnHint,#skinHint{color:#ffda99}
+
+body.playing[data-controller="pad"] footer span:has(kbd){display:none}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+body.playing header{top:6px;left:16px;right:16px;justify-content:flex-end;gap:8px;z-index:4}
+body.playing #pause{margin-left:0}
+body.modal header{display:none}
+body.playing header button{padding:7px 12px;font-size:11px}
+body.playing footer{min-height:42px;padding:6px 14px;gap:6px 18px}
+body.playing #world,body.modal:has(#pause:not([hidden])) #world{inset:46px 0 42px;height:calc(100% - 88px)}
+body.playing #runHint{position:fixed;z-index:3;top:52px;right:20px;left:auto;width:min(370px,38vw);max-width:38vw;max-height:96px;overflow:auto;padding:9px 13px;background:#081a20e6;backdrop-filter:blur(8px);border:1px solid #efc27d70;border-left:3px solid #efc27d;border-radius:6px;color:#edf5ee;font:13px/1.4 Segoe UI,system-ui,sans-serif;white-space:pre-line;pointer-events:auto}
+body.playing #runHint:before{content:'OBJETIVO';display:block;color:#efc27d;font-size:9px;letter-spacing:2px;font-weight:700;margin-bottom:3px}
+@media(max-width:900px),(max-height:620px){
+ body.playing footer{padding:4px 8px;font-size:10px;min-height:36px}
+ body.playing header{top:4px}
+ body.playing header button{padding:5px 9px}
+ body.playing #runHint{top:42px;right:12px;width:min(330px,50vw);max-width:50vw;max-height:76px;font-size:11px;line-height:1.35;padding:7px 10px}
+ body.playing #world{inset:40px 0 38px;height:calc(100% - 78px)}
+}
+
+body:not(.playing) #firstMove{display:none}
+
+#actionError{color:#ffd6b5;padding:12px;border:1px solid #dd8966;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 system-ui}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0 16px}
+.stat-card{background:#0f242b;border:1px solid #8bbca930;border-radius:8px;padding:10px 12px}
+.stat-card small{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#8bb4ad}
+.stat-card b{font-size:19px;color:#efc27d;font-weight:600}
+.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0 16px}
+.skin-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid #88bba82e;background:#0e2128}
+.skin-card.equipped{border-color:#efc27d;background:#1d3436}
+.skin-swatch{width:100%;height:6px;border-radius:3px;margin-bottom:2px}
+.skin-card small{font-size:10px;line-height:1.35;color:#93b0ad}
+.ach-list{display:grid;grid-template-columns:1fr;gap:6px;max-height:32vh;overflow-y:auto;padding-right:4px}
+.ach-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:7px;background:#0c1c22;border:1px solid #ffffff14;opacity:.62}
+.ach-row.unlocked{opacity:1;border-color:#efc27d66;background:#142a2e}
+.ach-row strong{display:block;font-size:12px;color:#edf5ee}
+.ach-row.unlocked strong{color:#ffd891}
+.ach-row small{font-size:11px;color:#9bb5b3}
+.badge-unlock{margin:10px 0;padding:10px 12px;border-radius:8px;background:#163132;border:1px solid #efc27d88;color:#ffe6b5;font-size:12px}
+#unlockToast{position:fixed;right:24px;bottom:82px;z-index:10;min-width:260px;max-width:360px;padding:12px 16px;background:linear-gradient(135deg,#193538f8,#0b1d24fc);border:1px solid #efc27daa;border-left:4px solid #efc27d;border-radius:8px;box-shadow:0 18px 50px #000a;color:#ffe7bc;font:12px/1.45 Segoe UI,system-ui,sans-serif;animation:toastSlide .28s cubic-bezier(.2,.9,.3,1)}
+#unlockToast strong{display:block;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#98d5be;margin-bottom:3px}
+@keyframes toastSlide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+body.playing.idle-cursor,body.playing.idle-cursor *{cursor:none!important}
+
+#menu #play{width:100%;margin-top:7px}
